@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface PartenaireRepository extends JpaRepository<Partenaire, Long> {
     List<Partenaire> findByHabiliteTrue();
+    List<Partenaire> findByHabiliteFalse();
+
 }
