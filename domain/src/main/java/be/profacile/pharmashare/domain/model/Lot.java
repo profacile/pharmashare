@@ -5,7 +5,6 @@ import java.time.LocalDate;
 
 @Entity
 @Table(name = "lot")
-/** Idriss — compléter les annotations JPA, les champs et les accesseurs selon docs/sprint-2.md. */
 public class Lot {
 
     @Id
