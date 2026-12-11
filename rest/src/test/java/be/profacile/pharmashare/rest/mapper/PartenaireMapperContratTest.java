@@ -3,12 +3,12 @@ package be.profacile.pharmashare.rest.mapper;
 import be.profacile.pharmashare.rest.dto.request.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-class CreationPartenaireMapperContratTest {
+class PartenaireMapperContratTest {
 
     @Test
     void leMappingConserveLaSaisieSansCreerIdentiteNiDroits() {
         var request = new CreationPartenaireRequest("Exemple", "Exemple", "Exemple", "Exemple");
-        var entity = new CreationPartenaireMapper().toEntity(request);
+        var entity = new PartenaireMapper().toEntity(request);
         assertEquals(request.type(), entity.getType());
         assertEquals(request.pays(), entity.getPays());
         assertEquals(request.adresse(), entity.getAdresse());

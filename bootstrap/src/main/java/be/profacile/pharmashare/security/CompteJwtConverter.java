@@ -1,6 +1,6 @@
 package be.profacile.pharmashare.security;
 
-import be.profacile.pharmashare.domain.security.AuthentificationService;
+import be.profacile.pharmashare.domain.service.AuthentificationService;
 import be.profacile.pharmashare.domain.exception.AuthentificationRefuseeException;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.*;

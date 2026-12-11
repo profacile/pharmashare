@@ -1,5 +1,7 @@
 package be.profacile.pharmashare.rest.auth;
 
+import be.profacile.pharmashare.domain.service.AuthentificationService;
+
 import be.profacile.pharmashare.domain.security.*;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

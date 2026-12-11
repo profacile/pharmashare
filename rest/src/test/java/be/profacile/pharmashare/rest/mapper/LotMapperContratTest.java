@@ -3,12 +3,12 @@ package be.profacile.pharmashare.rest.mapper;
 import be.profacile.pharmashare.rest.dto.request.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-class CreationLotMapperContratTest {
+class LotMapperContratTest {
 
     @Test
     void leMappingConserveLaSaisieSansCreerIdentiteNiDroits() {
         var request = new CreationLotRequest(10L, "Exemple", java.time.LocalDate.now().plusDays(3), 2, new java.math.BigDecimal("25.00"), new java.math.BigDecimal("25.00"));
-        var entity = new CreationLotMapper().toEntity(request);
+        var entity = new LotMapper().toEntity(request);
         assertEquals(request.datePeremption(), entity.getDatePeremption());
         assertEquals(request.quantite(), entity.getQuantite());
         assertEquals(request.prixNormal(), entity.getPrixNormal());

@@ -14,7 +14,7 @@ import static be.profacile.pharmashare.domain.support.ExerciceFixtures.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 
-/** Contrat exécutable : lancer avec -Pexercices-services. Rouge tant que les TODO manquent. */
+/** Contrat métier exécuté par le build standard ; le profil exercices-services reste compatible. */
 @Tag("exercice-services")
 class LotServiceExerciceTest {
     private final LotRepository lots = mock(LotRepository.class);

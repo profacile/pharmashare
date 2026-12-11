@@ -1,71 +1,83 @@
-# pharmashare — Services, REST et tests du sprint 3
+# PharmaShare - Services prêts, branchement REST
 
-## Organisation retenue
+## Règle de lecture du code
 
-```text
-rest/                         domain/
-  controller/                   model/
-  dto/request/                  repository/
-  dto/response/                 service/ (interfaces)
-  mapper/                       service/impl/ (TODO)
+1. Le contrôleur reçoit et valide le Request DTO avec `@Valid`.
+2. Le mapper REST convertit les champs autorisés en entité de saisie, sans identifiant ni relation persistante fabriquée.
+3. Le contrôleur appelle l'interface du service et transmet les identifiants de relation ainsi que le compte authentifié.
+4. Le ServiceImpl vérifie les droits et les règles, charge les références et l'entité existante via les repositories, puis sauvegarde dans une transaction.
+5. Le repository retourne l'entité sauvegardée au service, puis au contrôleur.
+6. Le contrôleur utilise le même mapper pour convertir cette entité en Response DTO. Le JSON ne contient jamais le graphe JPA ni les informations de compte sensibles.
+
+Le service dépend des repositories, jamais de REST. Le mapper n'appelle ni un service ni un repository. Il n'y a pas de package command. Une méthode de recherche manquante est ajoutée au repository et testée ; aucun EntityManager ne doit être introduit dans les services.
+
+## Fichiers à suivre
+
+| Ressource | Interface / implémentation | Mapper REST | DTO disponibles |
+| --- | --- | --- | --- |
+| Médicament | MedicamentService / MedicamentServiceImpl | MedicamentMapper | CreationMedicamentRequest, MedicamentResponse |
+| Lot | LotService / LotServiceImpl | LotMapper | CreationLotRequest, LotRequest, LotResponse |
+| Pharmacie | PharmacieService / PharmacieServiceImpl | PharmacieMapper | ModificationPharmacieRequest, PharmacieResponse |
+| Partenaire | PartenaireService / PartenaireServiceImpl | PartenaireMapper | CreationPartenaireRequest, ModificationHabilitationRequest, PartenaireResponse |
+
+Les interfaces sont dans `domain.service`, les implémentations dans `domain.service.impl`, les DTO dans `rest.dto.request` et `rest.dto.response`, les mappers dans `rest.mapper`.
+
+Les contrats techniques de mot de passe, identité connectée et autorisation sont dans `domain.security`. L'interface AuthentificationService est également dans `domain.service`. L'initialisation des comptes fictifs du profil local appelle InitialisationLocaleService ; même l'adaptateur de démarrage n'accède plus directement aux repositories.
+
+## Contrôleurs à écrire
+
+Conserver les contrôleurs médicaments, lots, authentification et santé déjà présents. Les contrôleurs restants ne nécessitent plus de TODO métier dans les services.
+
+| Contrôleur restant | Route | Méthode de service | Accès |
+| --- | --- | --- | --- |
+| PharmacieController | GET /api/pharmacies?nom=... | rechercher(nom) | Public |
+| PharmacieController | GET /api/pharmacies/{id} | consulter(id) | Public |
+| PharmacieController | PATCH /api/pharmacies/{id} | modifier(id, mapper.toEntity(request), compte) | Propriétaire ou ADMIN |
+| PartenaireController | GET /api/partenaires?habilite=true | rechercher(habilite, compte) | Authentifié |
+| PartenaireController | POST /api/partenaires | creer(mapper.toEntity(request), compte) | ADMIN |
+| PartenaireController | PATCH /api/partenaires/{id}/habilitation | modifierHabilitation(id, request.habilite(), compte) | ADMIN |
+
+L'habilitation est une **action** sur un partenaire existant : le DTO contient un Boolean `@NotNull`, puis le service reçoit le booléen validé. Il charge lui-même le partenaire par son id ; il n'est pas nécessaire de construire une nouvelle entité pour cette action. Un champ absent est refusé, tandis que `false` signifie désactiver l'habilitation.
+
+Pour ne pas bloquer les tests HTTP du socle, retirer les routes fictives correspondantes de `PharmaSecurityApiTest.EndpointsDeTest` au moment où les vrais contrôleurs sont ajoutés. Conserver les assertions d'autorisation et adapter les requêtes à leurs vrais corps JSON. Ces contrôleurs de test ne constituent pas une API métier.
+
+## Exemple : PATCH du profil pharmacie
+
+```java
+@PatchMapping("/{id}")
+public PharmacieResponse modifier(
+        @PathVariable Long id,
+        @Valid @RequestBody ModificationPharmacieRequest request,
+        @AuthenticationPrincipal CompteConnecte compte) {
+    Pharmacie saisie = mapper.toEntity(request);
+    Pharmacie sauvegardee = service.modifier(id, saisie, compte);
+    return mapper.toResponse(sauvegardee);
+}
 ```
 
-`JSON → Request DTO → Mapper REST → Service → Repository`.
-Le mapper transforme les champs autorisés du DTO en données du modèle. Le service reçoit une entité de saisie et, si nécessaire, les identifiants de relation séparément. Il contrôle l’acteur, charge les vraies références, valide les règles, fixe état et date serveur puis sauvegarde. Le mapper transforme ensuite le résultat en DTO de réponse.
+Injecter `PharmacieService` et `PharmacieMapper` par constructeur. Le contrôleur ne met ni `@Transactional` ni requête de base de données. Le compte vient du principal JWT, pas d'un champ JSON.
 
-Tous les DTO et mappers sont dans **rest**, aucun dans **domain**. Aucune classe `command` n’est nécessaire ; `rest` dépend de `domain`, jamais l’inverse. Les mappers ne consultent pas les repositories et ne décident pas des droits.
+Un PATCH vide conserve les valeurs. Les champs non null sont validés avant toute mutation. La date de publication et l'id existants restent intacts. Le service ne sauvegarde jamais directement l'objet reconstruit par le mapper pour remplacer une entité existante.
 
-| Request DTO (`rest.dto.request`) | Mapper (`rest.mapper`) | Données transmises au service |
-|---|---|---|
-| `CreationLotRequest` | `CreationLotMapper` | `Lot` |
-| `CreationMedicamentRequest` | `CreationMedicamentMapper` | `Medicament` |
-| `CreationPartenaireRequest` | `CreationPartenaireMapper` | `Partenaire` |
-| `ModificationPharmacieRequest` | `ModificationPharmacieMapper` | `Pharmacie` |
+## Règles implémentées
 
-Les identifiants de relation présents dans les DTO sont des paramètres `Long`/`Set<Long>` du service : le contrôleur les extrait du DTO et le service les retrouve en base. Le compte connecté vient du principal JWT, pas du corps JSON. Un objet mappé ne doit pas servir de référence JPA à une entité existante.
+- Médicaments : lecture publique, CNK de sept chiffres conservant ses zéros, création ADMIN, doublon refusé et contrainte SQL unique conservée.
+- Lots : création/lecture privées, propriétaire ou ADMIN ; médicament et pharmacie chargés en base ; quantité positive ; prix non négatifs et prix réduit inférieur ou égal au prix normal, compatibles avec NUMERIC(38,2). État initial A_COMPLETER déterminé par le serveur.
+- Pharmacies : recherche publique par nom, consultation et PATCH du propriétaire ou ADMIN ; aucune exposition des comptes ou lots dans PharmacieResponse.
+- Partenaires : lecture authentifiée avec filtre null/true/false ; création ADMIN et habilitation initiale false ; changement d'habilitation ADMIN sur une référence existante.
 
-## PATCH : conserver les champs absents
+Les autres transitions de lots, dons, réservations, suppression ou modification d'un lot engagé restent hors du contrat courant. Elles nécessitent des cas d'utilisation distincts ; ce ne sont pas des CRUD arbitraires à ajouter dans un contrôleur.
 
-Pour les chaînes et autres objets, null signifie inchangé. Pour les primitives JPA d’Adresse et Formation, utiliser `mapper.toModifications(request)` puis transmettre séparément les wrappers nullable au service : `surfaceM2`, `nbPieces`, `animaux`, ou `dureeHeures`. Sinon un champ absent deviendrait artificiellement 0 ou false.
-
-Le service charge l’entité existante et copie uniquement les champs autorisés après tous les contrôles. Il ne fait pas un `save` aveugle de l’objet reconstruit par le mapper. Les tests de PATCH vérifient la conservation des valeurs absentes.
-
-## Lire l’analyse et les TODO
-
-Scénario nominal → méthode ; activité → ordre des décisions ; séquence → appels aux repositories ; diagramme d’états → état source et transition ; classes/MCD → relations à charger. Les conventions supplémentaires doivent être confrontées à l’analyse fournie ; ne pas inventer une règle de paiement, durée de trajet ou prescription réelle.
-
-Chaque classe de service renvoie à sa classe `ServiceExerciceTest`. Les contrôles d’accès utilisent `AccesInterditException`, une référence absente `RessourceIntrouvableException`, un état/doublon métier interdit `ConflitMetierException`, et une saisie invalide `IllegalArgumentException`. Écrire avant validation ou modifier une entité avant un refus est incorrect.
-
-## Deux validations clairement séparées
-
-**Build de référence**, pour ouvrir le projet et vérifier la base :
+## Vérification
 
 ```powershell
 .\mvnw.cmd clean install
+.\mvnw.cmd -pl domain test
+.\mvnw.cmd -Pexercices-services -pl domain test "-Dtest=*ServiceExerciceTest"
 ```
 
-Il compile aussi les tests d’exercice, puis exécute les tests JPA, de mappers et les exemples fonctionnels/sécurité existants. Les tests d’exercice sont sélectionnés par le tag `exercice-services` et exclus de cette commande uniquement parce que les méthodes étudiants sont encore des TODO. Aucun `@Disabled`, faux résultat ou assertion acceptant `UnsupportedOperationException` n’est utilisé.
+Le build standard exécute **tous** les tests, y compris les anciens exercices de service. Le profil reste compatible et change seulement le répertoire des rapports ; il ne cache plus des services incomplets.
 
-**Contrats des services à compléter** :
+`ArchitectureServiceTest` vérifie les interfaces/implémentations et l'absence de dépendance HTTP/EntityManager. `ArchitectureRestTest` interdit l'accès repository dans les contrôleurs et mappers et l'exposition d'entités en réponse. `ServicesPersistenceTest` traverse DTO, mapper, service, repositories et base H2 migrée pour les fonctionnalités dont les contrôleurs restent à écrire.
 
-```powershell
-.\mvnw.cmd -Pexercices-services verify
-.\mvnw.cmd -Pexercices-services -pl domain test "-Dtest=NomServiceExerciceTest"
-```
-
-Le premier lance également les exercices de tous les services : il est rouge tant que certains TODO restent. Le second permet à chaque étudiant de cibler son service. Dans IntelliJ, Play sur la classe exécute directement ses exercices, même sans profil Maven. Les rapports du profil sont dans `domain/target/surefire-exercices`, distincts du build de référence.
-
-Le ticket service n’est terminé que lorsque **ses exercices passent**, que ses DTO/mapper/contrôleur sont terminés et que les tests HTTP de son endpoint ont été ajoutés. Un build standard vert ne suffit pas. Pour une PR, joindre le résultat de la classe ciblée ; le workflow manuel « Exercices services » permet aussi de la lancer sur GitHub.
-
-Les fixtures contiennent uniquement des données fictives. Les tests unitaires des services simulent les repositories ; les tests JPA existants vérifient la vraie persistance H2. Les tests HTTP des exemples fonctionnels restent exécutés. Ce jeu ne remplace pas les futures recettes de chaque endpoint, ni les essais de concurrence réelle/PostgreSQL.
-
-## Couverture des exercices
-
-4 classes, **20 scénarios métier**. Tous les cas d’utilisation des interfaces d’exercice sont appelés par au moins un scénario ; cela ne signifie pas que toutes les combinaisons possibles sont couvertes.
-
-| Classe | Scénarios | Comportements à satisfaire |
-|---|---:|---|
-| `LotServiceExerciceTest` | 5 | `creationFixeEtatEtVraiesReferences`, `quantiteZeroRefuseeSansSauvegarde`, `prixReduitSuperieurAuNormalRefuse`, `consultationControleLeVraiProprietaireDuLot`, `listeLotsReserveeProprietaire` |
-| `MedicamentServiceExerciceTest` | 7 | `conserveLeZeroInitialDuCnk`, `uneRechercheSansResultatRetourneUneListeVide`, `refuseUnCnkInvalideSansEcriture`, `seulAdminCreeUnMedicament`, `refuseUnDoublonCnk`, `adminCreeUneReferenceSansDonneesDeLot`, `medicamentAbsentSignaleIntrouvable` |
-| `PartenaireServiceExerciceTest` | 4 | `creationAdminNeDonnePasHabilitationAutomatique`, `officineNePeutPasHabiliter`, `adminHabiliteLePartenaireExistant`, `filtreHabiliteUtiliseLeReferentielHabilite` |
-| `PharmacieServiceExerciceTest` | 4 | `rechercheSansCorrespondanceVide`, `officineNeModifiePasUneAutre`, `patchConserveAdresseEtDatePublication`, `pharmacieAbsenteSignaleIntrouvable` |
+Pour chaque nouveau contrôleur, ajouter sa recette HTTP : nominal, validation 400, authentification 401, propriété/rôle 403, référence absente 404 et conflit 409 selon le parcours. La création retourne 201 avec Location ; la lecture et le PATCH retournent 200. ApiExceptionHandler centralise les erreurs.

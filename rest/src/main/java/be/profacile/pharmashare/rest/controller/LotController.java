@@ -1,5 +1,7 @@
 package be.profacile.pharmashare.rest.controller;
 
+import jakarta.validation.Valid;
+
 import be.profacile.pharmashare.domain.security.CompteConnecte;
 import be.profacile.pharmashare.domain.service.LotService;
 import be.profacile.pharmashare.rest.dto.request.*;
@@ -16,13 +18,13 @@ import java.util.List;
 public class LotController {
     private final LotService service;
     private final LotMapper mapper;
-    private final CreationLotMapper creation;
-    public LotController(LotService service, LotMapper mapper, CreationLotMapper creation) {
-        this.service = service; this.mapper = mapper; this.creation = creation;
+    public LotController(LotService service, LotMapper mapper) {
+        this.service = service;
+        this.mapper = mapper;
     }
 
     @PostMapping("/lots")
-    public ResponseEntity<LotResponse> creer(@RequestBody LotRequest request,
+    public ResponseEntity<LotResponse> creer(@Valid @RequestBody LotRequest request,
             @AuthenticationPrincipal CompteConnecte compte) {
         var lot = service.creer(request.pharmacieId(), request.medicamentId(), mapper.toEntity(request), compte);
         return ResponseEntity.created(URI.create("/api/lots/" + lot.getId())).body(mapper.toResponse(lot));
@@ -30,8 +32,8 @@ public class LotController {
 
     @PostMapping("/pharmacies/{pharmacieId}/lots")
     public ResponseEntity<LotResponse> creerPourPharmacie(@PathVariable Long pharmacieId,
-            @RequestBody CreationLotRequest request, @AuthenticationPrincipal CompteConnecte compte) {
-        var lot = service.creer(pharmacieId, request.medicamentId(), creation.toEntity(request), compte);
+            @Valid @RequestBody CreationLotRequest request, @AuthenticationPrincipal CompteConnecte compte) {
+        var lot = service.creer(pharmacieId, request.medicamentId(), mapper.toEntity(request), compte);
         return ResponseEntity.created(URI.create("/api/lots/" + lot.getId())).body(mapper.toResponse(lot));
     }
 

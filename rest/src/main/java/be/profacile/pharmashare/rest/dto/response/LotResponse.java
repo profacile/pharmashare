@@ -1,4 +1,3 @@
-
 package be.profacile.pharmashare.rest.dto.response;
 
 import java.math.BigDecimal;

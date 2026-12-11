@@ -86,6 +86,13 @@ public class LotServiceImpl implements LotService {
                 || d.getPrixReduit().compareTo(d.getPrixNormal()) > 0)) {
             throw new IllegalArgumentException("Prix réduit invalide");
         }
+        verifierPrecision(d.getPrixNormal());
+        if (d.getPrixReduit() != null) verifierPrecision(d.getPrixReduit());
         // A_COMPLETER est un brouillon ; aucun seuil de péremption n'est inventé ici.
+    }
+    private static void verifierPrecision(java.math.BigDecimal prix) {
+        if (prix.scale() > 2 || prix.precision() - prix.scale() > 36) {
+            throw new IllegalArgumentException("Prix incompatible avec la précision SQL (36 chiffres, 2 décimales)");
+        }
     }
 }
