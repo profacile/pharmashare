@@ -8,9 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import static be.profacile.pharmashare.domain.support.JpaExerciseSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
-import jakarta.persistence.Entity;
 
-@Entity
 class MedicamentRepositoryTest {
     @Test
     void lesChampsEtLeMappingCorrespondentAuContrat() {
