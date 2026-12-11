@@ -46,9 +46,6 @@ class PharmaSecurityApiTest extends JwtTestSupport {
         @PatchMapping("/api/pharmacies/{id}")
         @PreAuthorize("@accesPharmacie.autorise(authentication, #id)")
         Map<String, Long> pharmacieProtegee(@PathVariable Long id) { return Map.of("id", id); }
-        @GetMapping("/api/pharmacies/{id}/lots")
-        @PreAuthorize("@accesPharmacie.autorise(authentication, #id)")
-        Map<String, Long> lotsPrives(@PathVariable Long id) { return Map.of("id", id); }
     }
     @BeforeEach void donnees() {
         comptes.deleteAll(); pharmacies.deleteAll();

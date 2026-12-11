@@ -7,3 +7,4 @@ import java.util.List;
 public interface LotRepository extends JpaRepository<Lot, Long> {
     List<Lot> findByPharmacieId(Long pharmacieId);
 }
+

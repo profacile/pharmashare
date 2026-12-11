@@ -1,7 +1,7 @@
 package be.profacile.pharmashare.domain.service.impl;
 
-import be.profacile.pharmashare.domain.model.EtatLot;
-import be.profacile.pharmashare.domain.model.Lot;
+import be.profacile.pharmashare.domain.exception.*;
+import be.profacile.pharmashare.domain.model.*;
 import be.profacile.pharmashare.domain.repository.*;
 import be.profacile.pharmashare.domain.security.*;
 import be.profacile.pharmashare.domain.service.LotService;
@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
-/** PHARMA-17 — Idriss : compléter les étapes TODO sans changer le contrat. */
+/** PHARMA-17 : création et consultation privées des lots, selon le contrat UML. */
 @Service
 @Transactional(readOnly = true)
 public class LotServiceImpl implements LotService {
@@ -18,50 +18,74 @@ public class LotServiceImpl implements LotService {
     private final MedicamentRepository medicaments;
     private final AutorisationPharmacie autorisation;
 
-    public LotServiceImpl(LotRepository lots, PharmacieRepository pharmacies, MedicamentRepository medicaments, AutorisationPharmacie autorisation) {
+    public LotServiceImpl(LotRepository lots, PharmacieRepository pharmacies,
+                          MedicamentRepository medicaments, AutorisationPharmacie autorisation) {
         this.lots = lots;
         this.pharmacies = pharmacies;
         this.medicaments = medicaments;
         this.autorisation = autorisation;
     }
 
-    // Contrat de référence : LotServiceExerciceTest (-Pexercices-services).
-    // UML : Scénario de déclaration d’un surplus ; activité des contrôles, séquence de persistance et état initial.
     @Override
     @Transactional
     public Lot creer(Long pharmacieId, Long medicamentId, Lot donnees, CompteConnecte compte) {
-        // TODO : donnees vient du mapper REST ; vérifier ses champs métier. Les relations sont chargées via les identifiants séparés, jamais acceptées aveuglément.
-        // TODO 1. Relire le scénario nominal de saisie d’un lot et les alternatives « référence absente », « quantité/prix invalides » ; vérifier les relations sur le diagramme de classes.
-        // TODO 2. Appeler autorisation.verifier(compte, pharmacieId) : le compte ne peut pas créer un lot pour une autre pharmacie, sauf ADMIN.
-        // TODO 3. Vérifier donnees et ses identifiants ; charger pharmacie via pharmacies.findById et médicament via medicaments.findById ; sinon RessourceIntrouvableException.
-        // TODO 4. Contrôler numeroLot non blanc (maximum 255), datePeremption renseignée et quantite non nulle strictement positive.
-        // TODO 5. Contrôler prixNormal non nul et non négatif ; si prixReduit est renseigné, vérifier 0 <= prixReduit <= prixNormal. Utiliser BigDecimal.compareTo.
-        // TODO 6. Le ticket ne définit pas encore le seuil de durée restante : le faire valider avec l’encadrant. Une proposition future exige une date future, mais cette méthode crée un brouillon A_COMPLETER.
-        // TODO 7. Copier les seuls champs autorisés de donnees (issu du mapper REST), puis associer les deux entités chargées ; laisser JPA générer id.
-        // TODO 8. Fixer côté serveur EtatLot.A_COMPLETER, conformément au contrat initial ; aucun statut ou propriétaire libre dans le DTO.
-        // TODO 9. Enregistrer avec lots.saveAndFlush dans cette transaction puis retourner le lot ; ne pas effectuer un don, une réservation ou une proposition automatiquement.
-        throw new UnsupportedOperationException("PHARMA-17 : LotService.creer à implémenter");
+        // L'acteur est authentifié par le socle ; le JSON ne lui donne aucun droit.
+        autorisation.verifier(compte, pharmacieId);
+        identifiantValide(pharmacieId);
+        identifiantValide(medicamentId);
+        valider(donnees);
+        var pharmacie = pharmacies.findById(pharmacieId)
+            .orElseThrow(() -> new RessourceIntrouvableException("Pharmacie introuvable"));
+        var medicament = medicaments.findById(medicamentId)
+            .orElseThrow(() -> new RessourceIntrouvableException("Médicament introuvable"));
+
+        // Nouvelle entité : ne jamais accepter id, propriétaire ou état venant du client.
+        var lot = new Lot();
+        lot.setNumeroLot(donnees.getNumeroLot().strip());
+        lot.setDatePeremption(donnees.getDatePeremption());
+        lot.setQuantite(donnees.getQuantite());
+        lot.setPrixNormal(donnees.getPrixNormal());
+        lot.setPrixReduit(donnees.getPrixReduit());
+        lot.setMedicament(medicament);
+        lot.setPharmacie(pharmacie);
+        lot.setStatut(EtatLot.A_COMPLETER);
+        return lots.saveAndFlush(lot);
     }
 
-    // Contrat de référence : LotServiceExerciceTest (-Pexercices-services).
-    // UML : Séquence « consulter les lots de son officine » ; alternative de refus d’accès.
     @Override
     public List<Lot> rechercherParPharmacie(Long pharmacieId, CompteConnecte compte) {
-        // TODO 1. Appeler autorisation.verifier(compte, pharmacieId) avant la recherche ; la liste des lots n’est pas une consultation publique du profil.
-        // TODO 2. Vérifier pharmacieId et confirmer pharmacies.existsById(pharmacieId) ; sinon RessourceIntrouvableException.
-        // TODO 3. Appeler lots.findByPharmacieId(pharmacieId).
-        // TODO 4. Retourner la liste, éventuellement vide ; le contrôleur la convertira en DTO sans sérialiser le graphe JPA.
-        throw new UnsupportedOperationException("PHARMA-17 : LotService.rechercherParPharmacie à implémenter");
+        autorisation.verifier(compte, pharmacieId);
+        identifiantValide(pharmacieId);
+        if (!pharmacies.existsById(pharmacieId)) {
+            throw new RessourceIntrouvableException("Pharmacie introuvable");
+        }
+        return lots.findByPharmacieId(pharmacieId);
     }
 
-    // Contrat de référence : LotServiceExerciceTest (-Pexercices-services).
-    // UML : Séquence de lecture d’un lot ; autorisation déterminée à partir de sa vraie pharmacie.
     @Override
     public Lot consulter(Long id, CompteConnecte compte) {
-        // TODO 1. Vérifier id puis charger lots.findById(id) ; sinon RessourceIntrouvableException.
-        // TODO 2. Lire la pharmacie portée par le lot : lot.getPharmacie().getId(). Ne pas utiliser un propriétaire fourni dans le JSON.
-        // TODO 3. Appeler autorisation.verifier(compte, pharmacieDuLotId) avant de retourner les données.
-        // TODO 4. Retourner le lot à mapper en DTO. Les transitions du diagramme d’états (PROPOSE, RESERVE, etc.) seront des opérations distinctes à définir dans un ticket ultérieur.
-        throw new UnsupportedOperationException("PHARMA-17 : LotService.consulter à implémenter");
+        identifiantValide(id);
+        var lot = lots.findById(id)
+            .orElseThrow(() -> new RessourceIntrouvableException("Lot introuvable"));
+        autorisation.verifier(compte, lot.getPharmacie().getId());
+        return lot;
+    }
+
+    private static void identifiantValide(Long id) {
+        if (id == null || id <= 0) throw new IllegalArgumentException("Identifiant positif requis");
+    }
+
+    private static void valider(Lot d) {
+        if (d == null || d.getNumeroLot() == null || d.getNumeroLot().isBlank()
+                || d.getNumeroLot().length() > 255 || d.getDatePeremption() == null
+                || d.getQuantite() == null || d.getQuantite() <= 0
+                || d.getPrixNormal() == null || d.getPrixNormal().signum() < 0) {
+            throw new IllegalArgumentException("Données du lot invalides");
+        }
+        if (d.getPrixReduit() != null && (d.getPrixReduit().signum() < 0
+                || d.getPrixReduit().compareTo(d.getPrixNormal()) > 0)) {
+            throw new IllegalArgumentException("Prix réduit invalide");
+        }
+        // A_COMPLETER est un brouillon ; aucun seuil de péremption n'est inventé ici.
     }
 }
