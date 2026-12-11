@@ -1,6 +1,7 @@
 package be.profacile.pharmashare.security;
 
-import be.profacile.pharmashare.domain.security.*;
+import be.profacile.pharmashare.domain.security.AutorisationPharmacie;
+import be.profacile.pharmashare.domain.security.CompteConnecte;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 

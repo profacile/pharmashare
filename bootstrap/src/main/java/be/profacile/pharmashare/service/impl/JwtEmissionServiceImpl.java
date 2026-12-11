@@ -1,15 +1,18 @@
 package be.profacile.pharmashare.service.impl;
 
-import be.profacile.pharmashare.security.JwtEmissionService;
-
 import be.profacile.pharmashare.domain.security.CompteConnecte;
-import be.profacile.pharmashare.rest.auth.*;
+import be.profacile.pharmashare.rest.auth.JetonResponse;
+import be.profacile.pharmashare.security.JwtEmissionService;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
-import java.time.*;
-import java.util.*;
 
 @Service
 public class JwtEmissionServiceImpl implements JwtEmissionService {

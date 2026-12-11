@@ -7,4 +7,5 @@ public record CreationPartenaireRequest(
         @NotBlank @Size(max = 255) String nom,
         @NotBlank @Size(max = 255) String type,
         @NotBlank @Size(max = 255) String pays,
-        @NotBlank @Size(max = 255) String adresse) { }
+        @NotBlank @Size(max = 255) String adresse
+) {}

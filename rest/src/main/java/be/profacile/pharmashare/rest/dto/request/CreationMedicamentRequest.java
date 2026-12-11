@@ -7,4 +7,5 @@ import jakarta.validation.constraints.Size;
 public record CreationMedicamentRequest(
         @NotBlank @Pattern(regexp = "[0-9]{7}") String codeCnk,
         @NotBlank @Size(max = 255) String nom,
-        @NotBlank @Size(max = 255) String principeActif) { }
+        @NotBlank @Size(max = 255) String principeActif
+) {}

@@ -1,16 +1,15 @@
 package be.profacile.pharmashare.domain.service.impl;
 
-import be.profacile.pharmashare.domain.service.AuthentificationService;
-
-import be.profacile.pharmashare.domain.model.Compte;
-import be.profacile.pharmashare.domain.security.*;
-
-import be.profacile.pharmashare.domain.repository.CompteRepository;
 import be.profacile.pharmashare.domain.exception.AuthentificationRefuseeException;
+import be.profacile.pharmashare.domain.repository.CompteRepository;
+import be.profacile.pharmashare.domain.security.CompteConnecte;
+import be.profacile.pharmashare.domain.security.MotsDePasse;
+import be.profacile.pharmashare.domain.service.AuthentificationService;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
 
 @Service
 @Transactional(readOnly = true)

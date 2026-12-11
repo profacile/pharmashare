@@ -1,14 +1,17 @@
 package be.profacile.pharmashare.security;
 
-import be.profacile.pharmashare.domain.service.AuthentificationService;
 import be.profacile.pharmashare.domain.exception.AuthentificationRefuseeException;
+import be.profacile.pharmashare.domain.service.AuthentificationService;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.core.convert.converter.Converter;
-import org.springframework.security.authentication.*;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.*;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
-import java.util.*;
 
 /** Recharge le compte : une désactivation ou un changement de droits prend effet immédiatement. */
 @Component
