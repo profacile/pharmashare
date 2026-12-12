@@ -1,14 +1,15 @@
 package be.profacile.pharmashare.domain.service.impl;
 
-import be.profacile.pharmashare.domain.model.Compte;
-import be.profacile.pharmashare.domain.security.*;
-
-import be.profacile.pharmashare.domain.repository.CompteRepository;
 import be.profacile.pharmashare.domain.exception.AuthentificationRefuseeException;
+import be.profacile.pharmashare.domain.repository.CompteRepository;
+import be.profacile.pharmashare.domain.security.CompteConnecte;
+import be.profacile.pharmashare.domain.security.MotsDePasse;
+import be.profacile.pharmashare.domain.service.AuthentificationService;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
@@ -20,6 +21,9 @@ public class AuthentificationServiceImpl implements AuthentificationService {
     }
     @Override
     public CompteConnecte connecter(String email, String motDePasse) {
+        if (email == null || email.isBlank() || email.length() > 254) {
+            throw new IllegalArgumentException("Email requis, maximum 254 caractères");
+        }
         if (motDePasse == null || motDePasse.isEmpty() || motDePasse.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException("Mot de passe invalide (maximum 72 octets UTF-8)");
         }
@@ -34,6 +38,7 @@ public class AuthentificationServiceImpl implements AuthentificationService {
     }
     @Override
     public CompteConnecte identifier(UUID id) {
+        if (id == null) throw new AuthentificationRefuseeException("Compte indisponible");
         return comptes.findById(id).filter(c -> c.isActif()).map(c -> c.identite())
             .orElseThrow(() -> new AuthentificationRefuseeException("Compte indisponible"));
     }

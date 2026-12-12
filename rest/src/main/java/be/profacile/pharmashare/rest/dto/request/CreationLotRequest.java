@@ -1,8 +1,20 @@
 package be.profacile.pharmashare.rest.dto.request;
 
-import java.time.LocalDate;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
-/** DTO HTTP d’entrée ; le mapper REST ne copie que les champs autorisés. */
-public record CreationLotRequest(Long medicamentId, String numeroLot, LocalDate datePeremption,
-        Integer quantite, BigDecimal prixNormal, BigDecimal prixReduit) { }
+/** Les identifiants sont chargés par le service ; id et statut ne font pas partie de la saisie. */
+public record CreationLotRequest(
+        @NotNull @Positive Long medicamentId,
+        @NotBlank @Size(max = 255) String numeroLot,
+        @NotNull LocalDate datePeremption,
+        @NotNull @Positive Integer quantite,
+        @NotNull @DecimalMin("0") @Digits(integer = 36, fraction = 2) BigDecimal prixNormal,
+        @DecimalMin("0") @Digits(integer = 36, fraction = 2) BigDecimal prixReduit
+) {}

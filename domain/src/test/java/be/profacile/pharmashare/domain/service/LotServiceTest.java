@@ -65,6 +65,16 @@ class LotServiceTest {
         assertThrows(RessourceIntrouvableException.class, () -> service.consulter(123L, officine(10)));
     }
 
+    @Test void precisionSqlIncompatibleRefuseeAvantTouteEcriture() {
+        for (String valeur : List.of("0.001", "1E+37")) {
+            var saisie = lot();
+            saisie.setPrixNormal(new java.math.BigDecimal(valeur));
+            saisie.setPrixReduit(null);
+            assertThrows(IllegalArgumentException.class, () -> service.creer(10L, 20L, saisie, officine(10)));
+        }
+        verifyNoInteractions(lots, pharmacies, medicaments);
+    }
+
     @Test void consultationReserveeAuProprietaireOuAdmin() {
         var lot = lot(); lot.setPharmacie(pharmacie());
         when(lots.findById(1L)).thenReturn(Optional.of(lot));

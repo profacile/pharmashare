@@ -1,5 +1,7 @@
 package be.profacile.pharmashare.domain.security;
 
+import be.profacile.pharmashare.domain.service.AuthentificationService;
+
 import be.profacile.pharmashare.domain.model.Compte;
 import be.profacile.pharmashare.domain.service.impl.AuthentificationServiceImpl;
 import be.profacile.pharmashare.domain.repository.CompteRepository;

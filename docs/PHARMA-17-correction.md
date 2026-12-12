@@ -25,4 +25,4 @@ Le PUT et le DELETE génériques proposés initialement ne sont pas exposés : P
 .\mvnw.cmd -pl bootstrap -am test "-Dtest=LotApiTest" -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Les autres services pédagogiques restent à implémenter. Le profil de tous les exercices ne doit pas être utilisé pour déclarer ces autres services terminés.
+Les quatre services métier sont désormais implémentés. Le build standard exécute tous leurs contrats. Voir docs/services-sprint-3.md pour les contrôleurs restant à écrire.

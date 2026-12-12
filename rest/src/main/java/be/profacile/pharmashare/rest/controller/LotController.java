@@ -2,27 +2,35 @@ package be.profacile.pharmashare.rest.controller;
 
 import be.profacile.pharmashare.domain.security.CompteConnecte;
 import be.profacile.pharmashare.domain.service.LotService;
-import be.profacile.pharmashare.rest.dto.request.*;
+import be.profacile.pharmashare.rest.dto.request.CreationLotRequest;
+import be.profacile.pharmashare.rest.dto.request.LotRequest;
 import be.profacile.pharmashare.rest.dto.response.LotResponse;
-import be.profacile.pharmashare.rest.mapper.*;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import be.profacile.pharmashare.rest.mapper.LotMapper;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
 public class LotController {
     private final LotService service;
     private final LotMapper mapper;
-    private final CreationLotMapper creation;
-    public LotController(LotService service, LotMapper mapper, CreationLotMapper creation) {
-        this.service = service; this.mapper = mapper; this.creation = creation;
+    public LotController(LotService service, LotMapper mapper) {
+        this.service = service;
+        this.mapper = mapper;
     }
 
     @PostMapping("/lots")
-    public ResponseEntity<LotResponse> creer(@RequestBody LotRequest request,
+    public ResponseEntity<LotResponse> creer(@Valid @RequestBody LotRequest request,
             @AuthenticationPrincipal CompteConnecte compte) {
         var lot = service.creer(request.pharmacieId(), request.medicamentId(), mapper.toEntity(request), compte);
         return ResponseEntity.created(URI.create("/api/lots/" + lot.getId())).body(mapper.toResponse(lot));
@@ -30,8 +38,8 @@ public class LotController {
 
     @PostMapping("/pharmacies/{pharmacieId}/lots")
     public ResponseEntity<LotResponse> creerPourPharmacie(@PathVariable Long pharmacieId,
-            @RequestBody CreationLotRequest request, @AuthenticationPrincipal CompteConnecte compte) {
-        var lot = service.creer(pharmacieId, request.medicamentId(), creation.toEntity(request), compte);
+            @Valid @RequestBody CreationLotRequest request, @AuthenticationPrincipal CompteConnecte compte) {
+        var lot = service.creer(pharmacieId, request.medicamentId(), mapper.toEntity(request), compte);
         return ResponseEntity.created(URI.create("/api/lots/" + lot.getId())).body(mapper.toResponse(lot));
     }
 

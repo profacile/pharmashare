@@ -67,7 +67,7 @@ public PharmacieResponse modifier(
         @PathVariable Long id,
         @Valid @RequestBody PharmacieUpdateRequest request,
         @AuthenticationPrincipal CompteConnecte compte) {
-    return mapper.toResponse(service.modifier(id, mapper.toCommande(request), compte));
+    return mapper.toResponse(service.modifier(id, mapper.toEntity(request), compte));
 }
 ```
 
