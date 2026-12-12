@@ -1,0 +1,98 @@
+# Mots de passe depuis .local/, dans un environnement HTTP privé non committé.
+@baseUrl = http://localhost:8080
+
+### Login pharmacie 1
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"pharmacie1@example.invalid","motDePasse":"{{pharmacie1Password}}"}
+
+> {% client.global.set("jetonPharmacie1", response.body.accessToken); %}
+
+### Profil et id de pharmacie
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{jetonPharmacie1}}
+
+> {% client.global.set("pharmacieId", response.body.pharmacieId); %}
+
+### Login pharmacie 2 (contrôle de propriété)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"pharmacie2@example.invalid","motDePasse":"{{pharmacie2Password}}"}
+
+> {% client.global.set("jetonPharmacie2", response.body.accessToken); %}
+
+### Login administrateur
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"email":"admin@example.invalid","motDePasse":"{{adminPassword}}"}
+
+> {% client.global.set("jetonAdmin", response.body.accessToken); %}
+
+### Recherche publique
+GET {{baseUrl}}/api/pharmacies
+
+### PATCH du propriétaire
+PATCH {{baseUrl}}/api/pharmacies/{{pharmacieId}}
+Authorization: Bearer {{jetonPharmacie1}}
+Content-Type: application/json
+
+{"adresse":"Adresse strictement fictive"}
+
+### Même opération avec une autre pharmacie : 403
+PATCH {{baseUrl}}/api/pharmacies/{{pharmacieId}}
+Authorization: Bearer {{jetonPharmacie2}}
+Content-Type: application/json
+
+{"adresse":"Modification interdite"}
+
+### Médicament : définir codeCnkUnique, sept chiffres non déjà utilisés
+POST {{baseUrl}}/api/medicaments
+Authorization: Bearer {{jetonAdmin}}
+Content-Type: application/json
+
+{"codeCnk":"{{codeCnkUnique}}","nom":"Medicament fictif","principeActif":"Substance fictive"}
+
+> {% if (response.status === 201) client.global.set("medicamentId", response.body.id); %}
+
+### Lot privé pour sa pharmacie
+POST {{baseUrl}}/api/lots
+Authorization: Bearer {{jetonPharmacie1}}
+Content-Type: application/json
+
+{"numeroLot":"LOT-FICTIF-DEMO","datePeremption":"{{datePeremptionFuture}}","quantite":2,"prixNormal":10,"prixReduit":5,"medicamentId":{{medicamentId}},"pharmacieId":{{pharmacieId}}}
+
+> {% client.global.set("lotId", response.body.id); %}
+
+### Autre pharmacie : 403
+GET {{baseUrl}}/api/lots/{{lotId}}
+Authorization: Bearer {{jetonPharmacie2}}
+
+### Partenaire initialement non habilité
+POST {{baseUrl}}/api/partenaires
+Authorization: Bearer {{jetonAdmin}}
+Content-Type: application/json
+
+{"nom":"Association fictive","type":"Association","pays":"Belgique","adresse":"Adresse fictive"}
+
+> {% client.global.set("partenaireId", response.body.id); %}
+
+### Habilitation administrative
+PATCH {{baseUrl}}/api/partenaires/{{partenaireId}}/habilitation
+Authorization: Bearer {{jetonAdmin}}
+Content-Type: application/json
+
+{"habilite":true}
+
+### Liste privée filtrée
+GET {{baseUrl}}/api/partenaires?habilite=true
+Authorization: Bearer {{jetonPharmacie1}}
+
+### Désactiver : false est une vraie valeur
+PATCH {{baseUrl}}/api/partenaires/{{partenaireId}}/habilitation
+Authorization: Bearer {{jetonAdmin}}
+Content-Type: application/json
+
+{"habilite":false}

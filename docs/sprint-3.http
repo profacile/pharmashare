@@ -38,5 +38,5 @@ Content-Type: application/json
 
 {"email":"admin@example.invalid","motDePasse":"{{adminPassword}}"}
 
-# Les endpoints métier des tickets PHARMA-15 à 18 seront testés après leur intégration.
+# Les endpoints métier PHARMA-15 à 18 sont raccordés : voir recette-pharma-api.http.
 # Ne jamais commiter un mot de passe réel ni un jeton à la place des variables ci-dessus.

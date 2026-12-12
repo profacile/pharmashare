@@ -6,7 +6,7 @@ Backend pédagogique PharmaFacile - Java 25, Spring Boot 4.1.2 et Maven Wrapper 
 
 Les services médicaments, lots, pharmacies et partenaires sont implémentés. Chaque service expose une interface dans `domain.service`, avec son implémentation transactionnelle dans `domain.service.impl`. Les repositories sont injectés par constructeur dans les implémentations ; aucun service n'utilise EntityManager.
 
-Les DTO request/response et les quatre mappers métier sont prêts dans `rest`. Les contrôleurs médicaments, lots, authentification et santé existants restent fonctionnels. **Il reste à écrire les contrôleurs PharmacieController et PartenaireController**, puis leurs tests HTTP. Les services, DTO et mappers nécessaires sont déjà disponibles : voir [le guide de branchement](docs/services-sprint-3.md).
+Les DTO request/response et les quatre mappers métier sont prêts dans `rest`. Les contrôleurs médicaments, lots, authentification et santé existants restent fonctionnels. **PharmacieController et PartenaireController sont maintenant raccordés**, avec leurs tests HTTP et la recette complète. Les services, DTO et mappers nécessaires sont déjà disponibles : voir [le guide de branchement](docs/services-sprint-3.md).
 
 ## Vérifier et démarrer
 
@@ -32,9 +32,13 @@ rest/controller -> domain/service (interface) -> service/impl -> repository -> D
 
 Les contrôleurs ne consultent pas la base et ne renvoient pas d'entités JPA. Les mappers copient uniquement les champs autorisés ; ils ne chargent aucune relation et ne décident pas des droits. Les services valident les règles métier et les droits, chargent les relations et sauvegardent dans une transaction. Les méthodes de recherche supplémentaires appartiennent aux repositories Spring Data.
 
+## Recette API complète
+
+Voir [les routes et commandes de test](docs/PHARMA-16-18-api.md) et [les requêtes HTTP](docs/recette-pharma-api.http). Les tests de sécurité utilisent désormais les vrais contrôleurs, sans endpoints factices.
+
 ## Documents et tests
 
-- [Services, mappers et contrôleurs restant à brancher](docs/services-sprint-3.md)
+- [Services, mappers et contrôleurs livrés](docs/services-sprint-3.md)
 - [Socle JWT et démarrage local](docs/sprint-3-socle.md)
 - [Routes des lots](docs/PHARMA-17-correction.md)
 - [Contrat JPA du sprint 2](docs/sprint-2.md)

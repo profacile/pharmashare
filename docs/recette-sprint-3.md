@@ -2,6 +2,10 @@
 
 Responsable de recette : encadrant. Chaque étudiant démontre sa contribution. Le socle PHARMA-19 fournit la connexion et les contrôles partagés ; il ne termine pas les quatre tickets métier.
 
+## Livraison API PHARMA-16 / PHARMA-18
+
+Les deux contrôleurs manquants et leurs tests HTTP sont livrés sur la branche `feature-profacile-PHARMA-16-18-api`. Voir [les commandes et parcours](PHARMA-16-18-api.md). La checklist ci-dessous reste à compléter lors de la recette de livraison, notamment pour PostgreSQL.
+
 ## Avant la démonstration
 
 - [ ] Fusionner la PR du socle après revue, puis actualiser les branches depuis `develop`.
