@@ -24,11 +24,11 @@ Les interfaces sont dans `domain.service`, les implémentations dans `domain.ser
 
 Les contrats techniques de mot de passe, identité connectée et autorisation sont dans `domain.security`. L'interface AuthentificationService est également dans `domain.service`. L'initialisation des comptes fictifs du profil local appelle InitialisationLocaleService ; même l'adaptateur de démarrage n'accède plus directement aux repositories.
 
-## Contrôleurs à écrire
+## Contrôleurs livrés
 
-Conserver les contrôleurs médicaments, lots, authentification et santé déjà présents. Les contrôleurs restants ne nécessitent plus de TODO métier dans les services.
+Les contrôleurs Pharmacie et Partenaire sont raccordés ; médicaments, lots, authentification et santé sont conservés. Voir [la recette et les tests](PHARMA-16-18-api.md).
 
-| Contrôleur restant | Route | Méthode de service | Accès |
+| Contrôleur | Route | Méthode de service | Accès |
 | --- | --- | --- | --- |
 | PharmacieController | GET /api/pharmacies?nom=... | rechercher(nom) | Public |
 | PharmacieController | GET /api/pharmacies/{id} | consulter(id) | Public |
@@ -39,7 +39,7 @@ Conserver les contrôleurs médicaments, lots, authentification et santé déjà
 
 L'habilitation est une **action** sur un partenaire existant : le DTO contient un Boolean `@NotNull`, puis le service reçoit le booléen validé. Il charge lui-même le partenaire par son id ; il n'est pas nécessaire de construire une nouvelle entité pour cette action. Un champ absent est refusé, tandis que `false` signifie désactiver l'habilitation.
 
-Pour ne pas bloquer les tests HTTP du socle, retirer les routes fictives correspondantes de `PharmaSecurityApiTest.EndpointsDeTest` au moment où les vrais contrôleurs sont ajoutés. Conserver les assertions d'autorisation et adapter les requêtes à leurs vrais corps JSON. Ces contrôleurs de test ne constituent pas une API métier.
+Les faux endpoints de `PharmaSecurityApiTest.EndpointsDeTest` ont été retirés. Les mêmes assertions de sécurité utilisent les vrais contrôleurs, avec JSON valides et vérification de persistance. `PharmaRecetteApiTest` couvre le parcours complet sans transaction de test et sans OSIV.
 
 ## Exemple : PATCH du profil pharmacie
 
@@ -78,6 +78,6 @@ Les autres transitions de lots, dons, réservations, suppression ou modification
 
 Le build standard exécute **tous** les tests, y compris les anciens exercices de service. Le profil reste compatible et change seulement le répertoire des rapports ; il ne cache plus des services incomplets.
 
-`ArchitectureServiceTest` vérifie les interfaces/implémentations et l'absence de dépendance HTTP/EntityManager. `ArchitectureRestTest` interdit l'accès repository dans les contrôleurs et mappers et l'exposition d'entités en réponse. `ServicesPersistenceTest` traverse DTO, mapper, service, repositories et base H2 migrée pour les fonctionnalités dont les contrôleurs restent à écrire.
+`ArchitectureServiceTest` vérifie les interfaces/implémentations et l'absence de dépendance HTTP/EntityManager. `ArchitectureRestTest` interdit l'accès repository dans les contrôleurs et mappers et l'exposition d'entités en réponse. `ServicesPersistenceTest` traverse DTO, mapper, service, repositories et base H2 migrée pour ces fonctionnalités, en complément des tests HTTP des vrais contrôleurs.
 
 Pour chaque nouveau contrôleur, ajouter sa recette HTTP : nominal, validation 400, authentification 401, propriété/rôle 403, référence absente 404 et conflit 409 selon le parcours. La création retourne 201 avec Location ; la lecture et le PATCH retournent 200. ApiExceptionHandler centralise les erreurs.
