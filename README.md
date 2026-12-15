@@ -45,3 +45,7 @@ Voir [les routes et commandes de test](docs/PHARMA-16-18-api.md) et [les requêt
 - [Checklist de recette](docs/recette-sprint-3.md)
 
 La CI vérifie le démarrage, les tests JPA, tous les services, les mappers, la validation des DTO, les tests HTTP existants et la séparation des couches. `ServicesPersistenceTest` vérifie les parcours de pharmacie et partenaire avec une vraie base H2 migrée. H2 ne remplace pas la recette PostgreSQL avant déploiement.
+
+## Préproduction et exploitation
+
+Voir [la configuration de production](docs/production.md) : PostgreSQL/Flyway, identité, secrets, santé, CORS, image et recette. Le mode local reste réservé aux données fictives.

@@ -16,7 +16,8 @@ public class ApiSecurityConfiguration {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, CompteJwtConverter comptes)
             throws Exception {
-        return http.csrf(csrf -> csrf.disable()) // Bearer uniquement, aucun cookie
+        return http.cors(cors -> {})
+                .csrf(csrf -> csrf.disable()) // Bearer uniquement, aucun cookie
                 // d'authentification.
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -24,6 +25,14 @@ public class ApiSecurityConfiguration {
                         auth ->
                                 auth.dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/actuator/health",
+                                                "/actuator/health/liveness",
+                                                "/actuator/health/readiness")
+                                        .permitAll()
+                                        .requestMatchers("/actuator/**")
+                                        .denyAll()
                                         .requestMatchers(HttpMethod.POST, "/api/auth/login")
                                         .permitAll()
                                         .requestMatchers(HttpMethod.GET, "/api/health")

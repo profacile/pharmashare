@@ -14,3 +14,9 @@
 http-client.private.env.json
 http-client.cookies
 .http-client/
+
+# Secrets et sauvegardes de déploiement
+.env.*
+!.env.example
+*.dump
+/backups/
